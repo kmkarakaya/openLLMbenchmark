@@ -5,7 +5,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from engine import get_client_for_source, stream_chat_events
+from engine import get_client_for_source, stream_chat_events, stream_openai_events
 from model_identity import resolve_model_host, split_model_ref, to_model_ref
 
 
@@ -62,6 +62,9 @@ class LiveRunner:
         dataset_key: str = "",
         trace_id: str = "",
         ollama_api_key: str = "",
+        provider: str = "ollama",
+        base_url: str = "",
+        api_key: str = "",
     ) -> bool:
         normalized_targets: list[dict[str, str]] = []
         seen_refs: set[str] = set()
@@ -77,7 +80,7 @@ class LiveRunner:
                 {
                     "model": model_name,
                     "source": source,
-                    "host": resolve_model_host(source),
+                    "host": base_url if provider == "openai" else resolve_model_host(source),
                     "ref": model_ref,
                 }
             )
@@ -120,7 +123,7 @@ class LiveRunner:
         for target in normalized_targets:
             thread = threading.Thread(
                 target=self._run_worker,
-                args=(run_id, target, prompt, system_prompt, ollama_api_key),
+                args=(run_id, target, prompt, system_prompt, ollama_api_key, provider, base_url, api_key),
                 daemon=True,
             )
             self.state.threads.append(thread)
@@ -148,7 +151,7 @@ class LiveRunner:
             self.state.running = any(item.running for item in entries)
             self.state.completed = bool(entries) and all(item.completed for item in entries)
 
-    def _run_worker(self, run_id: int, target: dict[str, str], prompt: str, system_prompt: str, ollama_api_key: str = "") -> None:
+    def _run_worker(self, run_id: int, target: dict[str, str], prompt: str, system_prompt: str, ollama_api_key: str = "", provider: str = "ollama", base_url: str = "", api_key: str = "") -> None:
         model_ref = target["ref"]
         model_name = target["model"]
         source = target["source"]
@@ -157,8 +160,12 @@ class LiveRunner:
         error = ""
         chunks: list[str] = []
         try:
-            client = get_client_for_source(source=source, host=host, api_key=ollama_api_key)
-            for event in stream_chat_events(client=client, model=model_name, prompt=prompt, system_prompt=system_prompt):
+            if provider == "openai":
+                events = stream_openai_events(base_url, api_key, model_name, prompt, system_prompt)
+            else:
+                client = get_client_for_source(source=source, host=host, api_key=ollama_api_key)
+                events = stream_chat_events(client=client, model=model_name, prompt=prompt, system_prompt=system_prompt)
+            for event in events:
                 if self.state.stop_event.is_set():
                     interrupted = True
                     break

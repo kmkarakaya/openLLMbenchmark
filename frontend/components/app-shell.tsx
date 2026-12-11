@@ -54,7 +54,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         setBanner({
           tone: "warning",
           title: "SLO breach:",
-          message: "Run operations may be throttled or disabled until the system stabilizes."
+          message: slo.runs_blocked !== false
+            ? "Live streaming is unhealthy. Run operations are temporarily unavailable."
+            : "Some recent model runs failed. You can retry or choose another model."
         });
       } else {
         setBanner(null);

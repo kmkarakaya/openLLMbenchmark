@@ -9,6 +9,7 @@ import { EmptyState } from "../../components/empty-state";
 import { ErrorState } from "../../components/error-state";
 import { Field } from "../../components/field";
 import { LoadingSkeleton } from "../../components/loading-skeleton";
+import { LlmConnectionSettings } from "../../components/llm-connection";
 import { ModelPicker } from "../../components/model-picker";
 import { Select } from "../../components/select";
 import { useToast } from "../../components/toast-host";
@@ -40,7 +41,7 @@ export default function ConfigurePage() {
   const selectionError = hasModelSelectionError(config);
   const activeModels = useMemo(() => resolveActiveModels(config), [config]);
   const hasEffectiveCloudKey = Boolean(ollamaApiKey.trim() || ollamaAuthStatus?.server_api_key_configured);
-  const runBlockedByMissingCloudKey = activeModels.some(modelNeedsCloudKey) && !hasEffectiveCloudKey;
+  const runBlockedByMissingCloudKey = config.provider === "ollama" && activeModels.some(modelNeedsCloudKey) && !hasEffectiveCloudKey;
   const canRunBenchmark = Boolean(
     config.datasetKey.trim() &&
       config.questionId.trim() &&
@@ -100,7 +101,7 @@ export default function ConfigurePage() {
       }
 
       try {
-        const modelPayload = await getModels(ollamaApiKey);
+        const modelPayload = await getModels(config.provider === "openai" ? config.providerApiKey : ollamaApiKey, config.provider, config.baseUrl);
         if (!active) {
           return;
         }
@@ -176,6 +177,7 @@ export default function ConfigurePage() {
           <p className="mt-1 text-sm text-muted">Set benchmark inputs before running question-by-question evaluation.</p>
         </header>
         <ErrorState title="Failed to load configuration data" message={error} />
+        <LlmConnectionSettings onModels={applyAvailableModels} />
       </div>
     );
   }
@@ -188,6 +190,7 @@ export default function ConfigurePage() {
           <p className="mt-1 text-sm text-muted">Set benchmark inputs before running question-by-question evaluation.</p>
         </header>
         <EmptyState title="No datasets found" message="Upload a dataset from Dataset Management to continue." />
+        <LlmConnectionSettings onModels={applyAvailableModels} />
       </div>
     );
   }
@@ -257,7 +260,8 @@ export default function ConfigurePage() {
         <h1 className="text-2xl font-semibold">Configure Benchmark</h1>
         <p className="mt-1 text-sm text-muted">Setup only: dataset, mode, model selection, and system prompt.</p>
       </header>
-      <Card title="Ollama Cloud Access">
+      <LlmConnectionSettings onModels={applyAvailableModels} />
+      {config.provider === "ollama" ? <Card title="Ollama Cloud Access">
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="System Environment Key" helper="Detected from the server environment only; the real key is never shown.">
             <input
@@ -330,7 +334,7 @@ export default function ConfigurePage() {
             </Field>
           </div>
         </div>
-      </Card>
+      </Card> : null}
       <Card title="Benchmark Setup">
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Dataset">

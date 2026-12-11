@@ -475,7 +475,10 @@ export default function RunPage() {
         dataset_key: config.datasetKey,
         question_id: activeQuestion.id,
         models: modelsToRun,
-        system_prompt: config.systemPrompt
+        system_prompt: config.systemPrompt,
+        provider: config.provider,
+        base_url: config.baseUrl,
+        provider_api_key: config.providerApiKey
       }, ollamaApiKey);
       setRunStartedAtMs(Date.now());
       setCompletedEntryElapsedMs({});

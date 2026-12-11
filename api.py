@@ -30,6 +30,7 @@ from api_service import (
     upload_dataset,
 )
 from model_identity import CLOUD_SOURCE, split_model_ref
+from engine import normalize_server_url
 from slo_monitor import get_slo_monitor
 
 
@@ -53,7 +54,7 @@ def _is_local_request(request: Request) -> bool:
 
 def _raise_if_runs_circuit_open() -> None:
     snapshot = get_slo_monitor().snapshot()
-    if snapshot.breached:
+    if snapshot.runs_blocked:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=(
@@ -100,9 +101,16 @@ def health() -> dict[str, str]:
 
 
 @app.get("/models")
-def models(request: Request) -> dict[str, list[str]]:
+def models(request: Request, provider: str = "ollama", base_url: str = "") -> dict[str, list[str]]:
     try:
-        return {"models": get_models(ollama_api_key=_ollama_api_key_from_request(request))}
+        if provider == "ollama":
+            return {"models": get_models(ollama_api_key=_ollama_api_key_from_request(request))}
+        if provider != "openai":
+            raise ValueError("Unknown model provider.")
+        base_url = normalize_server_url(base_url)
+        return {"models": get_models(ollama_api_key=_ollama_api_key_from_request(request), provider=provider, base_url=base_url, api_key=_ollama_api_key_from_request(request))}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
 
@@ -219,14 +227,27 @@ async def runs(request: Request) -> dict[str, object]:
     _raise_if_runs_circuit_open()
 
     body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=422, detail="Invalid run payload")
     session_id = str(body.get("session_id", "")).strip() or uuid.uuid4().hex
     dataset_key = str(body.get("dataset_key", "")).strip()
     question_id = str(body.get("question_id", "")).strip()
     models = body.get("models", [])
     system_prompt = str(body.get("system_prompt", "") or "")
     ollama_api_key = _ollama_api_key_from_request(request)
+    provider = str(body.get("provider", "ollama"))
+    base_url = ""
+    if provider not in {"ollama", "openai"}:
+        raise HTTPException(status_code=422, detail="Unknown model provider.")
+    if provider == "openai":
+        try:
+            base_url = normalize_server_url(str(body.get("base_url", "")))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
     if not dataset_key or not question_id or not isinstance(models, list):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid run payload")
+    if any(not isinstance(model, str) or ((split_model_ref(model)[1] == "openai") != (provider == "openai")) for model in models):
+        raise HTTPException(status_code=422, detail="Model source does not match the selected provider. Reload the model list.")
 
     if _requires_cloud_access(models) and not (ollama_api_key or get_ollama_auth_status()["server_api_key_configured"]):
         raise HTTPException(
@@ -241,6 +262,9 @@ async def runs(request: Request) -> dict[str, object]:
         models=models,
         system_prompt=system_prompt,
         ollama_api_key=ollama_api_key,
+        provider=provider,
+        base_url=base_url,
+        api_key=str(body.get("provider_api_key", "")),
     )
     if status_text == "dataset_not_found" or status_text == "question_not_found":
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=status_text)

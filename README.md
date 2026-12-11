@@ -107,33 +107,33 @@ Start backend + frontend from repo root:
 
 Defaults:
 
-- Backend API: `http://localhost:8000`
-- API docs: `http://localhost:8000/docs`
+- Backend API: `http://localhost:23847`
+- API docs: `http://localhost:23847/docs`
 - Frontend UI: `http://localhost:3001`
 
 Custom ports:
 
 ```bat
-.\run_local_stack.bat 8001 3002
+.\run_local_stack.bat 23848 3002
 ```
 
 One-side launch modes:
 
 ```bat
-.\run_local_stack.bat backend 8000
-.\run_local_stack.bat frontend 8000 3001
+.\run_local_stack.bat backend 23847
+.\run_local_stack.bat frontend 23847 3001
 ```
 
 ## Local Run (Manual)
 
 ```bash
 # 1) Backend
-python -m uvicorn api:app --host 0.0.0.0 --port 8000
+python -m uvicorn api:app --host 0.0.0.0 --port 23847
 
 # 2) Frontend (new terminal)
 cd frontend
 npm install
-set NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+set NEXT_PUBLIC_API_BASE_URL=http://localhost:23847
 npm run dev -- -p 3001
 ```
 
@@ -143,6 +143,23 @@ Recommended local flow:
 2. Start the app with `./run_local_stack.bat`.
 3. Open the UI, go to Configure, choose dataset, mode, and models.
 4. Run the benchmark and inspect the Results page.
+
+### Connect an OpenAI-compatible model server
+
+On **Configure**, use **LLM Server Connection** to select **OpenAI compatible server**,
+enter the server base URL (including `/v1` when required), and enter its API key.
+Click **Test Connection / Load Models**, then select a model under **Benchmark Setup**.
+Changing the connection clears the selected models so runs use the newly loaded list.
+Connection settings and the key are stored in session storage for the current browser
+tab, including reloads. **Clear API Key** removes the saved key. Keys are not included
+in result files or exports. The backend must be able to reach the model server.
+
+The launcher skips ports occupied by other services, reuses a healthy benchmark API,
+and passes its selected port to the frontend. It stops if the backend fails to start.
+Running it again shows the existing service addresses instead of creating duplicates.
+Use `run_local_stack.bat stop` to close this checkout's launcher-owned services, or
+`run_local_stack.bat restart` to close them and launch fresh instances. Optional ports
+also work with restart, for example `run_local_stack.bat restart 23847 3001`.
 
 ## Validate Before Deploy
 

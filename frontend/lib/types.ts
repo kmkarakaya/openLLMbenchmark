@@ -1,3 +1,9 @@
+export type LlmConnection = {
+  provider: "ollama" | "openai";
+  baseUrl: string;
+  providerApiKey: string;
+};
+
 export type DatasetOption = {
   key: string;
   label: string;
@@ -83,6 +89,7 @@ export type SloStatus = {
   run_completion_success_rate: number;
   p95_chunk_gap_ms: number;
   breached: boolean;
+  runs_blocked?: boolean;
   evaluated_at: string;
 };
 

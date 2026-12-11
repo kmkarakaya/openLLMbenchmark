@@ -741,6 +741,7 @@ def test_ops_slo_returns_schema_for_local_requests() -> None:
         "run_completion_success_rate",
         "p95_chunk_gap_ms",
         "breached",
+        "runs_blocked",
         "evaluated_at",
     }
 
@@ -836,6 +837,22 @@ def test_runs_endpoint_not_blocked_by_plain_stream_disconnect(monkeypatch) -> No
 
     assert response.status_code == 201
     assert response.json()["run_id"] == 23
+
+
+def test_model_failure_does_not_block_retry_or_sse(monkeypatch) -> None:
+    monitor = get_slo_monitor()
+    monitor.register_run_outcome("failed-model", success=False)
+    snapshot = monitor.snapshot()
+    assert snapshot.breached
+    assert not snapshot.runs_blocked
+    monkeypatch.setattr(api, "start_run", lambda **_: (23, "started"))
+    client = TestClient(app)
+    response = client.post("/runs", json={"session_id": "retry", "dataset_key": "default_tr", "question_id": "q001", "models": ["demo:local"]})
+    assert response.status_code == 201
+    monkeypatch.setattr(api, "run_snapshot", lambda **_: {"run_id": 23, "completed": True, "running": False, "entries": []})
+    events = client.get("/runs/23/events", params={"session_id": "retry"})
+    assert events.status_code == 200
+    assert "event: run_completed" in events.text
 
 
 def test_phase0_baseline_fixtures_exist_and_are_loadable() -> None:

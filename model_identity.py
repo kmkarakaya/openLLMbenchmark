@@ -5,7 +5,8 @@ from typing import Mapping
 
 CLOUD_SOURCE = "cloud"
 LOCAL_SOURCE = "local"
-SUPPORTED_SOURCES = {CLOUD_SOURCE, LOCAL_SOURCE}
+OPENAI_SOURCE = "openai"
+SUPPORTED_SOURCES = {CLOUD_SOURCE, LOCAL_SOURCE, OPENAI_SOURCE}
 
 DEFAULT_CLOUD_HOST = "https://ollama.com"
 DEFAULT_LOCAL_HOST = "http://localhost:11434"
@@ -25,7 +26,7 @@ def split_model_ref(value: str, default_source: str = CLOUD_SOURCE) -> tuple[str
         return "", fallback_source
 
     lowered = raw.lower()
-    for source in (CLOUD_SOURCE, LOCAL_SOURCE):
+    for source in (CLOUD_SOURCE, LOCAL_SOURCE, OPENAI_SOURCE):
         suffix = f":{source}"
         if lowered.endswith(suffix):
             model_name = raw[: -len(suffix)].strip()
@@ -39,7 +40,7 @@ def _explicit_model_source(value: str) -> str | None:
     if not raw:
         return None
     lowered = raw.lower()
-    for source in (CLOUD_SOURCE, LOCAL_SOURCE):
+    for source in (CLOUD_SOURCE, LOCAL_SOURCE, OPENAI_SOURCE):
         suffix = f":{source}"
         if lowered.endswith(suffix) and raw[: -len(suffix)].strip():
             return source
@@ -61,6 +62,8 @@ def to_model_ref(model: str, source: str | None = None) -> str:
 
 def resolve_model_host(source: str, *, cloud_host: str | None = None, local_host: str | None = None) -> str:
     normalized_source = normalize_model_source(source)
+    if normalized_source == OPENAI_SOURCE:
+        return ""
     if normalized_source == LOCAL_SOURCE:
         resolved_local = str(local_host or os.getenv("OLLAMA_LOCAL_HOST", "")).strip()
         return resolved_local or DEFAULT_LOCAL_HOST
@@ -75,7 +78,7 @@ def model_ref_from_record(record: Mapping[str, object], default_source: str = CL
         return to_model_ref(model, explicit_source)
 
     lowered = model.lower()
-    if lowered.endswith(f":{CLOUD_SOURCE}") or lowered.endswith(f":{LOCAL_SOURCE}"):
+    if any(lowered.endswith(f":{source}") for source in SUPPORTED_SOURCES):
         return to_model_ref(model)
 
     return to_model_ref(model, default_source)

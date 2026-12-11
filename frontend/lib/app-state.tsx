@@ -2,10 +2,11 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import type { LlmConnection } from "./types";
 
 export type BenchmarkMode = "single" | "pair";
 
-export type BenchmarkConfig = {
+export type BenchmarkConfig = LlmConnection & {
   datasetKey: string;
   mode: BenchmarkMode;
   model1: string;
@@ -36,6 +37,7 @@ type AppStateValue = {
 };
 
 const OLLAMA_API_KEY_SESSION_STORAGE_KEY = "openllmbenchmark.ollamaApiKey";
+const CONNECTION_STORAGE_KEY = "openllmbenchmark.connection";
 
 const DEFAULT_CONFIG: BenchmarkConfig = {
   datasetKey: "default_tr",
@@ -43,7 +45,10 @@ const DEFAULT_CONFIG: BenchmarkConfig = {
   model1: "",
   model2: "",
   systemPrompt: "",
-  questionId: ""
+  questionId: "",
+  provider: "ollama",
+  baseUrl: "http://100.74.70.14:8001/v1",
+  providerApiKey: ""
 };
 
 const AppStateContext = createContext<AppStateValue | null>(null);
@@ -65,8 +70,21 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       return;
     }
     setOllamaApiKeyState(window.sessionStorage.getItem(OLLAMA_API_KEY_SESSION_STORAGE_KEY) ?? "");
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem(CONNECTION_STORAGE_KEY) ?? "null");
+      if (saved && (saved.provider === "ollama" || saved.provider === "openai")) {
+        setConfigState((prev) => ({ ...prev, provider: saved.provider, baseUrl: typeof saved.baseUrl === "string" ? saved.baseUrl : "", providerApiKey: typeof saved.providerApiKey === "string" ? saved.providerApiKey : "" }));
+      }
+    } catch { /* Ignore invalid saved connection settings. */ }
     setOllamaApiKeyHydrated(true);
   }, []);
+
+  useEffect(() => {
+    if (!ollamaApiKeyHydrated) return;
+    try {
+      window.sessionStorage.setItem(CONNECTION_STORAGE_KEY, JSON.stringify({ provider: config.provider, baseUrl: config.baseUrl, providerApiKey: config.providerApiKey }));
+    } catch { /* Connection remains usable when browser storage is disabled. */ }
+  }, [config.provider, config.baseUrl, config.providerApiKey, ollamaApiKeyHydrated]);
 
   useEffect(() => {
     if (!ollamaApiKeyHydrated || typeof window === "undefined") {

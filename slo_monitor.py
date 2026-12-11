@@ -38,6 +38,15 @@ class SloSnapshot:
     breached: bool
     evaluated_at: str
 
+    @property
+    def runs_blocked(self) -> bool:
+        # A provider/model failure must remain retryable. Only transport health
+        # controls admission; model outcomes still contribute to SLO reporting.
+        return (
+            self.sse_disconnect_error_rate > DISCONNECT_ERROR_THRESHOLD
+            or self.p95_chunk_gap_ms > P95_CHUNK_GAP_THRESHOLD_MS
+        )
+
     def as_dict(self) -> dict[str, object]:
         return {
             "window_minutes": self.window_minutes,
@@ -45,6 +54,7 @@ class SloSnapshot:
             "run_completion_success_rate": self.run_completion_success_rate,
             "p95_chunk_gap_ms": self.p95_chunk_gap_ms,
             "breached": self.breached,
+            "runs_blocked": self.runs_blocked,
             "evaluated_at": self.evaluated_at,
         }
 

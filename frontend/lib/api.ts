@@ -75,9 +75,9 @@ export async function getOllamaAuthStatus(): Promise<OllamaAuthStatus> {
   return parseResponse(await fetch(`${API_BASE_URL}/ollama/auth-status`, { cache: "no-store" }));
 }
 
-export async function getModels(ollamaApiKey?: string): Promise<string[]> {
+export async function getModels(ollamaApiKey?: string, provider = "ollama", baseUrl = ""): Promise<string[]> {
   const payload = await parseResponse<{ models: string[] }>(
-    await fetch(`${API_BASE_URL}/models`, { cache: "no-store", headers: buildHeaders(undefined, ollamaApiKey) })
+    await fetch(`${API_BASE_URL}/models?provider=${provider}&base_url=${encodeURIComponent(baseUrl)}`, { cache: "no-store", headers: buildHeaders(undefined, ollamaApiKey) })
   );
   return payload.models;
 }
@@ -110,6 +110,9 @@ export async function startRun(payload: {
   question_id: string;
   models: string[];
   system_prompt?: string;
+  provider?: string;
+  base_url?: string;
+  provider_api_key?: string;
 }, ollamaApiKey?: string): Promise<RunStartResponse> {
   return parseResponse(
     await fetch(`${API_BASE_URL}/runs`, {

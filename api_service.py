@@ -281,8 +281,12 @@ def get_ollama_auth_status() -> dict[str, bool]:
     return {"server_api_key_configured": bool(os.getenv("OLLAMA_API_KEY", "").strip())}
 
 
-def get_models(*, ollama_api_key: str = "") -> list[str]:
+def get_models(*, ollama_api_key: str = "", provider: str = "ollama", base_url: str = "", api_key: str = "") -> list[str]:
     from engine import get_cloud_client, get_local_client, list_models
+
+    if provider == "openai":
+        from engine import list_openai_models
+        return [to_model_ref(model, "openai") for model in list_openai_models(base_url, api_key)]
 
     model_refs: set[str] = set()
     cloud_error: Exception | None = None
@@ -592,6 +596,9 @@ def start_run(
     models: list[str],
     system_prompt: str,
     ollama_api_key: str = "",
+    provider: str = "ollama",
+    base_url: str = "",
+    api_key: str = "",
 ) -> tuple[int | None, str]:
     dataset = _dataset_option_map().get(dataset_key)
     if dataset is None:
@@ -612,6 +619,9 @@ def start_run(
         dataset_key=dataset_key,
         trace_id=uuid.uuid4().hex,
         ollama_api_key=ollama_api_key,
+        provider=provider,
+        base_url=base_url,
+        api_key=api_key,
     )
     if not started:
         snapshot = runner.snapshot()
