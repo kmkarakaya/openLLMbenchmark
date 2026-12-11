@@ -9,150 +9,167 @@ pinned: false
 ---
 # openLLMbenchmark
 
-API-first benchmark platform for open LLM evaluation using FastAPI + Next.js.
+**Production-grade benchmarking platform for open-source LLM evaluation**
 
-This repository is for teams, researchers, and builders who want to benchmark open models with a practical web UI, reproducible result artifacts, and an API that is easy to extend.
+Built with FastAPI and Next.js, openLLMbenchmark provides a complete solution for evaluating, comparing, and analyzing large language model performance across diverse datasets and use cases.
 
-## Why Use This Repo
+## Key Features
 
-- Compare open LLMs with a question-by-question benchmark workflow.
-- Run single-model or side-by-side model evaluations.
-- Review leaderboard, category, hardness, question-level, and response-level results in the UI.
-- Export results as JSON, Markdown, and table-friendly formats.
-- Extend the benchmark by adding new questions, datasets, or product features.
+- **Comprehensive Benchmarking**: Evaluate open LLMs with structured, question-by-question workflows
+- **Flexible Model Comparison**: Run single-model or side-by-side multi-model evaluations
+- **Rich Analytics Dashboard**: Leaderboard rankings, category breakdowns, difficulty analysis, and granular response-level insights
+- **Export Capabilities**: Generate results in JSON, Markdown, and tabular formats for reporting and integration
+- **Extensible Architecture**: Add custom datasets, questions, or features with a clean API surface
 
-## Two Ways To Use It
+## Getting Started
 
-### 1. Use The Hosted App
+### Option 1: Use the Hosted Application
 
-You can try the deployed app here:
+Try the live application without any local setup:
 
-- https://huggingface.co/spaces/kmkarakaya/openLLMbenchmark
+**[https://huggingface.co/spaces/kmkarakaya/openLLMbenchmark](https://huggingface.co/spaces/kmkarakaya/openLLMbenchmark)**
 
-Use the hosted UI if you want to explore the benchmark without running the stack yourself.
+The hosted version is ideal for exploring the platform and running benchmarks immediately.
 
-Get a free Ollama Cloud key here:
+**Cloud Model Access:**
 
-- https://ollama.com/settings/keys
+Get a free Ollama Cloud API key: [https://ollama.com/settings/keys](https://ollama.com/settings/keys)
 
-Public Space usage:
+> **Note:** Each user must provide their own Ollama Cloud key. Navigate to the **Configure** page and add your key to the **Ollama Cloud Access** section.
 
-- The hosted app does not rely on a shared built-in Ollama Cloud key for all users.
-- Each user should bring their own Ollama Cloud key.
-- Open the Configure page and paste your key into the Ollama Cloud Access section for the current browser session.
+**Self-Hosting:** Deploy your own instance by forking this repository to Hugging Face Spaces and configuring `OLLAMA_API_KEY` as a Space secret.
 
-For your own Hugging Face Space deployment, configure the Ollama Cloud key as a Space secret:
+### Option 2: Run Locally
 
-- `OLLAMA_API_KEY`
+Set up the platform locally for development, customization, or offline use.
 
-### 2. Run It Locally
+**Use cases:**
+- Test and iterate on custom changes
+- Work with local development workflows
+- Modify benchmark datasets or evaluation logic
+- Contribute features back to the project
 
-Run locally if you want to:
+## Architecture
 
-- test your own changes,
-- use local development workflows,
-- modify datasets or benchmark logic,
-- contribute features back to the repository.
+The platform follows a modern, API-first architecture designed for reliability and extensibility:
 
-## Runtime Architecture
-
-- Backend: FastAPI (`api.py`)
-- Frontend: Next.js (`frontend/`)
-- Reverse proxy: Nginx (HF Spaces single-URL deployment)
-- Streaming: SSE (`/runs/{run_id}/events`)
-- Persistence: JSON/Markdown artifacts with file locking and atomic writes
+- **Backend API** — FastAPI (`api.py`): RESTful API for benchmark execution, results management, and dataset operations
+- **Frontend** — Next.js (`frontend/`): Responsive web UI for configuration, execution, and results visualization
+- **Reverse Proxy** — Nginx: Single-URL deployment for production environments
+- **Real-time Streaming** — Server-Sent Events (SSE): Live benchmark progress updates via `/runs/{run_id}/events`
+- **Data Persistence** — JSON/Markdown artifacts: Atomic writes with file locking for reproducible, version-controllable results
 
 ## Prerequisites
 
-- Python 3.11+
-- Node.js 20+
-- npm
-- Git
+Ensure you have the following installed:
 
-## Local Setup
+- **Python** 3.11 or higher
+- **Node.js** 20 or higher
+- **npm** package manager
+- **Git** version control
 
-Before starting the app locally, set your Ollama Cloud API key in your system environment:
+## Local Development Setup
 
-Get a free Ollama Cloud key here:
+### 1. Configure Environment Variables
 
-- https://ollama.com/settings/keys
-- `OLLAMA_API_KEY` is required for cloud-backed model requests.
-- Store it as a system or user environment variable before launching the backend.
-- `OLLAMA_HOST` is optional if you need a custom cloud endpoint.
-- `OLLAMA_LOCAL_HOST` is optional if you also use a local Ollama instance.
+Set your Ollama Cloud API key before starting the application:
 
-You can also paste a key into the Configure page for the current browser session, but setting `OLLAMA_API_KEY` in your environment is still the recommended local-development path.
+**Required:**
+- `OLLAMA_API_KEY` - Your Ollama Cloud API key ([get one here](https://ollama.com/settings/keys))
 
-PowerShell example for the current session:
+**Optional:**
+- `OLLAMA_HOST` - Custom cloud endpoint URL
+- `OLLAMA_LOCAL_HOST` - Local Ollama instance URL
 
+**Setup Methods:**
+
+*Current session (PowerShell):*
 ```powershell
 $env:OLLAMA_API_KEY="your-api-key"
 ```
 
-Persistent Windows example:
-
+*Persistent Windows environment variable:*
 ```powershell
 setx OLLAMA_API_KEY "your-api-key"
 ```
 
-If you plan to use cloud models, start a new terminal after `setx` so the updated environment variable is available.
+> **Note:** After using `setx`, open a new terminal window for the variable to take effect.
 
-## Local Run (Recommended)
+> **Tip:** While you can paste your key into the Configure page for session-only use, setting `OLLAMA_API_KEY` as an environment variable is the recommended approach for local development.
 
-Start backend + frontend from repo root:
+### 2. Start the Application
 
+**Recommended: One-command startup**
 ```bat
 .\run_local_stack.bat
 ```
 
-Defaults:
+This launches both backend and frontend services. Default endpoints:
 
-- Backend API: `http://localhost:23847`
-- API docs: `http://localhost:23847/docs`
-- Frontend UI: `http://localhost:3001`
+- **Backend API**: `http://localhost:23847`
+- **API Documentation**: `http://localhost:23847/docs`
+- **Frontend UI**: `http://localhost:3001`
 
-Custom ports:
-
+**Custom ports:**
 ```bat
 .\run_local_stack.bat 23848 3002
 ```
 
-One-side launch modes:
-
+**Start individual services:**
 ```bat
 .\run_local_stack.bat backend 23847
 .\run_local_stack.bat frontend 23847 3001
 ```
 
-## Local Run (Manual)
+**Service management:**
+```bat
+.\run_local_stack.bat stop      # Stop launcher-owned services
+.\run_local_stack.bat restart   # Restart with fresh instances
+.\run_local_stack.bat restart 23847 3001  # Restart with custom ports
+```
 
+### Manual Setup (Advanced)
+
+For granular control over individual services:
+
+**Terminal 1 - Backend:**
 ```bash
-# 1) Backend
 python -m uvicorn api:app --host 0.0.0.0 --port 23847
+```
 
-# 2) Frontend (new terminal)
+**Terminal 2 - Frontend:**
+```bash
 cd frontend
 npm install
 set NEXT_PUBLIC_API_BASE_URL=http://localhost:23847
 npm run dev -- -p 3001
 ```
 
-Recommended local flow:
+### Quick Start Workflow
 
-1. Set `OLLAMA_API_KEY` in your environment.
-2. Start the app with `./run_local_stack.bat`.
-3. Open the UI, go to Configure, choose dataset, mode, and models.
-4. Run the benchmark and inspect the Results page.
+1. **Configure** - Set your Ollama Cloud API key
+2. **Launch** - Start the application with `.\run_local_stack.bat`
+3. **Configure Benchmark** - Select dataset, evaluation mode, and target models
+4. **Execute** - Run the benchmark and monitor real-time progress
+5. **Analyze** - Review results on the Results page with detailed metrics
 
-### Connect an OpenAI-compatible model server
+### Connecting External Model Servers
 
-On **Configure**, use **LLM Server Connection** to select **OpenAI compatible server**,
-enter the server base URL (including `/v1` when required), and enter its API key.
-Click **Test Connection / Load Models**, then select a model under **Benchmark Setup**.
-Changing the connection clears the selected models so runs use the newly loaded list.
-Connection settings and the key are stored in session storage for the current browser
-tab, including reloads. **Clear API Key** removes the saved key. Keys are not included
-in result files or exports. The backend must be able to reach the model server.
+The platform supports any OpenAI-compatible API endpoint:
+
+1. Navigate to **Configure** → **LLM Server Connection**
+2. Select **OpenAI compatible server**
+3. Enter the server base URL (include `/v1` if required)
+4. Provide your API key
+5. Click **Test Connection / Load Models** to validate
+6. Select your model under **Benchmark Setup**
+
+**Important Notes:**
+- Connection settings persist in browser session storage (including page reloads)
+- Changing the connection automatically clears previously selected models
+- API keys are stored securely and never included in result files or exports
+- Use **Clear API Key** to remove stored credentials
+- The backend must have network access to your model server
 
 The launcher skips ports occupied by other services, reuses a healthy benchmark API,
 and passes its selected port to the frontend. It stops if the backend fails to start.
@@ -161,104 +178,121 @@ Use `run_local_stack.bat stop` to close this checkout's launcher-owned services,
 `run_local_stack.bat restart` to close them and launch fresh instances. Optional ports
 also work with restart, for example `run_local_stack.bat restart 23847 3001`.
 
-## Validate Before Deploy
+## Validation & Quality Assurance
 
-From repo root:
+Before deploying changes, run the comprehensive validation suite:
 
 ```bash
+# Backend tests
 pytest -q
+
+# Frontend type checking and build
 cd frontend
 npm run typecheck
 npm run build
 npm run test:e2e
 cd ..
+
+# Docker build verification
 docker build -t openllmbenchmark:local .
 ```
 
-## Hugging Face Spaces Deployment (Single URL)
+## Production Deployment
 
-This repository is configured for HF Spaces Docker runtime:
+### Hugging Face Spaces (Recommended)
 
-- Public UI: `/`
-- API: `/api/*` (Nginx strips `/api` and forwards to FastAPI root routes)
+This repository is optimized for HF Spaces Docker runtime with a single-URL architecture:
 
-Container internals:
+**Deployment Structure:**
+- **Public UI**: `/` (root path)
+- **API Gateway**: `/api/*` (Nginx strips `/api` prefix and forwards to FastAPI)
 
-- FastAPI on `127.0.0.1:8000`
-- Next.js on `127.0.0.1:3001`
-- Nginx on `7860`
+**Container Architecture:**
+- FastAPI backend: `127.0.0.1:8000`
+- Next.js frontend: `127.0.0.1:3001`
+- Nginx reverse proxy: `7860` (exposed port)
 
-Smoke checks after deploy:
+**Post-Deployment Smoke Tests:**
+- `GET /api/health` - Verify API availability
+- `GET /api/docs` - Check API documentation
+- `GET /` - Confirm UI loads correctly
 
-- `GET /api/health`
-- `GET /api/docs`
-- UI load at `/`
+**Required Secrets:**
+- `OLLAMA_API_KEY` (required for cloud model access)
+- `OLLAMA_HOST` (optional custom endpoint)
+- `OLLAMA_LOCAL_HOST` (optional local Ollama instance)
 
-HF Space secrets to set:
+**Deployment URL:**
+[https://huggingface.co/spaces/kmkarakaya/openLLMbenchmark](https://huggingface.co/spaces/kmkarakaya/openLLMbenchmark)
 
-- `OLLAMA_API_KEY` (required for cloud models)
-- `OLLAMA_HOST` (optional)
-- `OLLAMA_LOCAL_HOST` (optional)
+To deploy your own instance, fork the repository and configure it as a Hugging Face Space with the same secret names.
 
-Public hosted Space:
+## DevOps & Automation
 
-- https://huggingface.co/spaces/kmkarakaya/openLLMbenchmark
-
-If you want your own deployment, fork the repo and deploy it to your own HF Space with the same secret names.
-
-## Deployment Helper Script
-
-Use:
+The repository includes helper scripts for common deployment tasks:
 
 ```bat
+# Run preflight checks (tests, typecheck, build, Docker smoke test)
 .\devops_helper.bat check
+
+# Commit and push to GitHub
 .\devops_helper.bat github "your commit message"
+
+# Deploy to Hugging Face Spaces
 .\devops_helper.bat hf
+
+# Run checks, commit, and deploy in sequence
 .\devops_helper.bat all "your commit message"
 ```
 
-Actions:
+**Script Actions:**
+- **`check`** - Comprehensive preflight validation (backend tests + frontend typecheck/build + Docker build if available)
+- **`github`** - Stage, commit, and push changes to `origin/<current-branch>`
+- **`hf`** - Deploy current clean HEAD to Hugging Face Spaces
+- **`all`** - Execute `github` followed by `hf` deployment
 
-- `check`: run local preflight checks (backend tests + frontend typecheck/build + Docker build smoke if Docker exists)
-- `github`: stage/commit/push to `origin/<current-branch>`
-- `hf`: deploy current clean HEAD snapshot to HF Space
-- `all`: run `github` then `hf`
+## Environment Variables Reference
 
-## Environment Variables
+- **`OLLAMA_API_KEY`** (required) — Ollama Cloud API key for cloud model access
+- **`OLLAMA_HOST`** (optional) — Custom Ollama Cloud endpoint URL
+- **`OLLAMA_LOCAL_HOST`** (optional) — Local Ollama instance URL
+- **`NEXT_PUBLIC_API_BASE_URL`** (optional) — Frontend API endpoint (defaults to `/api` in production)
 
-Active contract:
+## Contributing
 
-- `OLLAMA_API_KEY` (required for cloud models)
-- `OLLAMA_HOST` (optional)
-- `OLLAMA_LOCAL_HOST` (optional)
-- `NEXT_PUBLIC_API_BASE_URL` (optional; defaults to `/api` in frontend)
+We welcome contributions from the community! There are several ways to get involved:
 
-## How To Contribute
+### Contributing Benchmark Content
 
-Pull requests are welcome.
+Help expand the benchmark coverage:
 
-Good contribution paths include:
+- Add new benchmark questions or datasets
+- Include clear categorization and difficulty labels
+- Maintain consistency with the existing JSON dataset format
+- Submit a PR explaining the improvement and its impact
 
-- adding new benchmark questions,
-- adding new benchmark datasets,
-- improving scoring or reporting,
-- improving the FastAPI or Next.js code,
-- fixing bugs,
-- adding new product features.
+**Guidelines:**
+1. Fork the repository
+2. Create a feature branch for your changes
+3. Add your benchmark content following existing patterns
+4. Submit a pull request with clear documentation
 
-If you want to contribute benchmark content:
+### Contributing Code
 
-- add or update benchmark questions in the repository datasets,
-- include clear categories and hardness labels when relevant,
-- keep the JSON structure consistent with the existing dataset format,
-- open a PR explaining what was added and why it improves benchmark coverage.
+Improve the platform's functionality and performance:
 
-If you want to contribute code:
+- Enhance the FastAPI backend or Next.js frontend
+- Improve scoring algorithms or reporting features
+- Fix bugs and add automated tests
+- Implement new features or integrations
 
-1. Fork the repository.
-2. Create a feature branch.
-3. Run the local checks.
-4. Open a PR with a focused description and screenshots for UI changes when helpful.
+**Development Workflow:**
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Run the local validation suite (see [Validation & Quality Assurance](#validation--quality-assurance))
+4. Commit your changes with clear messages
+5. Push to your fork and submit a pull request
+6. Include screenshots for UI changes when applicable
 
 ## Who This Repo Is For
 
