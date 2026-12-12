@@ -1,0 +1,49 @@
+name: Deploy to HF Space
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "data/**"
+      - "results.md"
+      - "results.md.lock"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hf-space
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Push repository to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::error::HF_TOKEN repository secret is not set. Create a write-scoped token at https://huggingface.co/settings/tokens and add it as the HF_TOKEN secret."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git push --force "https://kmkarakaya:${HF_TOKEN}@huggingface.co/spaces/kmkarakaya/openLLMbenchmark" HEAD:main
+
+      - name: Smoke test Space
+        run: |
+          echo "Waiting for Space to rebuild (up to 10 minutes)..."
+          for i in $(seq 1 40); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://kmkarakaya-openllmbenchmark.hf.space/api/health" || true)
+            if [ "$code" = "200" ]; then
+              echo "Space is healthy."
+              exit 0
+            fi
+            echo "Attempt $i: HTTP $code, retrying in 15s..."
+            sleep 15
+          done
+          echo "::warning::Space did not report healthy after 10 minutes. Check https://huggingface.co/spaces/kmkarakaya/openLLMbenchmark for build logs."

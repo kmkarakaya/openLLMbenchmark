@@ -74,12 +74,14 @@ Ensure you have the following installed:
 
 Set your Ollama Cloud API key before starting the application:
 
-**Required:**
+**Required (for Ollama Cloud models):**
 - `OLLAMA_API_KEY` - Your Ollama Cloud API key ([get one here](https://ollama.com/settings/keys))
 
 **Optional:**
 - `OLLAMA_HOST` - Custom cloud endpoint URL
 - `OLLAMA_LOCAL_HOST` - Local Ollama instance URL
+
+> **Note:** If you only use local Ollama models or OpenAI-compatible endpoints, `OLLAMA_API_KEY` is not needed.
 
 **Setup Methods:**
 
@@ -153,23 +155,32 @@ npm run dev -- -p 3001
 4. **Execute** - Run the benchmark and monitor real-time progress
 5. **Analyze** - Review results on the Results page with detailed metrics
 
-### Connecting External Model Servers
+### Connecting Model Providers
 
-The platform supports any OpenAI-compatible API endpoint:
+The platform supports three model sources. Pick one on the **Configure** page under **LLM Server Connection**:
 
-1. Navigate to **Configure** → **LLM Server Connection**
-2. Select **OpenAI compatible server**
-3. Enter the server base URL (include `/v1` if required)
-4. Provide your API key
-5. Click **Test Connection / Load Models** to validate
-6. Select your model under **Benchmark Setup**
+**1. Ollama Cloud models**
+- Provide your Ollama Cloud API key (Configure page, **Ollama Cloud Access**, or the `OLLAMA_API_KEY` environment variable)
+- Cloud models appear with the `model:cloud` source; runs fail fast without a valid key
+
+**2. Local Ollama instance**
+- Point `OLLAMA_LOCAL_HOST` (default `http://localhost:11434`) at your local Ollama server
+- Models appear with the `model:local` source and are served directly by your machine
+
+**3. OpenAI-compatible endpoints** (OpenAI, OpenRouter, vLLM, LM Studio, llama.cpp server, etc.)
+1. Select **OpenAI compatible server** in the connection settings
+2. Enter the server base URL (include `/v1` if required, e.g. `https://api.openai.com/v1`)
+3. Provide your API key for that provider
+4. Click **Test Connection / Load Models** — the backend calls the endpoint's `/models` route and lists available models
+5. Select your model under **Benchmark Setup**; models are tagged with the `model:openai` source
+6. Benchmark runs stream responses from that endpoint and record its base URL in run metadata for traceability
 
 **Important Notes:**
 - Connection settings persist in browser session storage (including page reloads)
 - Changing the connection automatically clears previously selected models
 - API keys are stored securely and never included in result files or exports
 - Use **Clear API Key** to remove stored credentials
-- The backend must have network access to your model server
+- The backend must have network access to your model server (on HF Spaces this means a publicly reachable endpoint)
 
 The launcher skips ports occupied by other services, reuses a healthy benchmark API,
 and passes its selected port to the frontend. It stops if the backend fails to start.
@@ -218,7 +229,7 @@ This repository is optimized for HF Spaces Docker runtime with a single-URL arch
 - `GET /` - Confirm UI loads correctly
 
 **Required Secrets:**
-- `OLLAMA_API_KEY` (required for cloud model access)
+- `OLLAMA_API_KEY` (required for Ollama Cloud model access)
 - `OLLAMA_HOST` (optional custom endpoint)
 - `OLLAMA_LOCAL_HOST` (optional local Ollama instance)
 
@@ -248,8 +259,14 @@ The repository includes helper scripts for common deployment tasks:
 **Script Actions:**
 - **`check`** - Comprehensive preflight validation (backend tests + frontend typecheck/build + Docker build if available)
 - **`github`** - Stage, commit, and push changes to `origin/<current-branch>`
-- **`hf`** - Deploy current clean HEAD to Hugging Face Spaces
+- **`hf`** - Deploy current clean HEAD to Hugging Face Spaces (requires clean working tree)
 - **`all`** - Execute `github` followed by `hf` deployment
+
+### Automated HF Deployment (GitHub Actions)
+
+Pushes to `main` automatically deploy to the Hugging Face Space via `.github/workflows/deploy-hf-space.yml`. The workflow force-pushes the repository to the Space's `main` branch (HF rebuilds the Docker image automatically) and smoke-tests `/api/health` afterwards.
+
+To enable it, add a write-scoped Hugging Face token as the `HF_TOKEN` repository secret ([create token](https://huggingface.co/settings/tokens)). Docs-only changes (`**.md`, `docs/**`, `data/**`) skip the deploy. A manual redeploy can also be triggered from the Actions tab via **workflow_dispatch**. The `devops_helper.bat hf` script remains available for manual deploys.
 
 ## Environment Variables Reference
 
