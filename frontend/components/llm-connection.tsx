@@ -46,7 +46,7 @@ export function LlmConnectionSettings({ onModels }: { onModels: (models: string[
         </Field>
         {config.provider === "openai" ? <>
           <Field label="Server Base URL" helper="Include /v1 if required by your server.">
-            <input disabled={busy} type="url" className={inputClass} value={config.baseUrl} onChange={(e) => update({ baseUrl: e.target.value })} placeholder="http://host:port/v1" />
+            <input disabled={busy} type="url" className={inputClass} value={config.baseUrl} onChange={(e) => update({ baseUrl: e.target.value })} placeholder="e.g. http://localhost:11434/v1" />
           </Field>
           <Field label="API Key" helper="Optional for servers without authentication. Saved only for this browser tab session.">
             <input disabled={busy} type="password" autoComplete="off" className={inputClass} value={config.providerApiKey} onChange={(e) => update({ providerApiKey: e.target.value })} />

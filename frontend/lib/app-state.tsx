@@ -47,7 +47,7 @@ const DEFAULT_CONFIG: BenchmarkConfig = {
   systemPrompt: "",
   questionId: "",
   provider: "ollama",
-  baseUrl: "http://100.74.70.14:8001/v1",
+  baseUrl: "",
   providerApiKey: ""
 };
 
