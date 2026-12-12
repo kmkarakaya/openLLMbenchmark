@@ -22,7 +22,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Push repository to Hugging Face Space
+      - name: Build clean deploy snapshot and push to Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
@@ -30,9 +30,18 @@ jobs:
             echo "::error::HF_TOKEN repository secret is not set. Create a write-scoped token at https://huggingface.co/settings/tokens and add it as the HF_TOKEN secret."
             exit 1
           fi
+          SNAP=$(mktemp -d)
+          git checkout-index -a --prefix="$SNAP/"
+          # Drop files the HF pre-receive hook rejects and heavy binaries
+          find "$SNAP" \( -name '*.docx' -o -name '_debug_sidebar*.png' -o -path '*/image/README' \) -exec rm -rf {} + 2>/dev/null || true
+          rm -rf "$SNAP/data/results.json" "$SNAP/data/results.json.lock" "$SNAP/results.md" "$SNAP/results.md.lock" "$SNAP/data/baselines"
+          cd "$SNAP"
+          git init -q
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git push --force "https://kmkarakaya:${HF_TOKEN}@huggingface.co/spaces/kmkarakaya/openLLMbenchmark" HEAD:main
+          git add -A
+          git commit -q -m "HF Space deploy from main - ${GITHUB_SHA}"
+          git push --force "https://kmkarakaya:${HF_TOKEN}@huggingface.co/spaces/kmkarakaya/openLLMbenchmark" "HEAD:refs/heads/main"
 
       - name: Smoke test Space
         run: |
